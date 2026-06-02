@@ -1,0 +1,16 @@
+# Python
+apps/api/.venv/
+apps/api/.env
+apps/api/__pycache__/
+apps/api/**/__pycache__/
+**/*.pyc
+**/*.pyo
+apps/api/.pytest_cache/
+
+# Node
+apps/web/node_modules/
+apps/web/dist/
+
+# Misc
+.DS_Store
+*.log

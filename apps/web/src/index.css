@@ -1,0 +1,250 @@
+@import "tailwindcss";
+
+/* ─── Elysian Logic Design System ───────────────────────────────────────── */
+:root {
+  /* Surface scale */
+  --surface:                   #f7f9fb;
+  --surface-container-lowest:  #ffffff;
+  --surface-container-low:     #f2f4f6;
+  --surface-container:         #eceef0;
+  --surface-container-high:    #e6e8ea;
+  --surface-container-highest: #e0e3e5;
+  --on-surface:                #191c1e;
+  --on-surface-variant:        #46464c;
+  --outline:                   #77767d;
+  --outline-variant:           #c7c5cd;
+
+  /* Brand */
+  --primary:                   #010211;
+  --on-primary:                #ffffff;
+  --primary-container:         #1a1c2e;
+  --on-primary-container:      #82849a;
+  --inverse-primary:           #c4c5dd;
+
+  /* CTA – Royal Blue */
+  --secondary:                 #0040e0;
+  --on-secondary:              #ffffff;
+  --secondary-container:       #2e5bff;
+  --on-secondary-container:    #efefff;
+  --secondary-fixed-dim:       #b8c3ff;
+
+  /* Tertiary – Emerald */
+  --on-tertiary-container:     #009869;
+
+  /* Status */
+  --error:                     #ba1a1a;
+  --on-error:                  #ffffff;
+  --error-container:           #ffdad6;
+
+  /* Background */
+  --background:                #f7f9fb;
+  --on-background:             #191c1e;
+
+  /* Glass elevation tokens */
+  --glass-mid:         rgba(255,255,255,0.70);
+  --glass-high:        rgba(255,255,255,0.90);
+  --glass-border:      rgba(255,255,255,0.40);
+  --glass-shadow:      rgba(26,28,46,0.08);
+  --glass-shadow-deep: rgba(26,28,46,0.14);
+
+  /* Legacy --el- aliases (guard/admin panels still use these) */
+  --el-surface:                   #f7f9fb;
+  --el-surface-low:               #f2f4f6;
+  --el-surface-container:         #eceef0;
+  --el-surface-container-high:    #e6e8ea;
+  --el-surface-container-highest: #e0e3e5;
+  --el-on-surface:                #191c1e;
+  --el-on-surface-variant:        #46464c;
+  --el-outline:                   #77767d;
+  --el-outline-variant:           #c7c5cd;
+  --el-primary-dark:  #1a1c2e;
+  --el-blue:          #2e5bff;
+  --el-blue-dim:      #0040e0;
+  --el-green:         #009869;
+  --el-amber:         #d97706;
+  --el-red:           #ba1a1a;
+  --el-glass-mid:         rgba(255,255,255,0.70);
+  --el-glass-high:        rgba(255,255,255,0.90);
+  --el-glass-border:      rgba(255,255,255,0.40);
+  --el-glass-shadow:      rgba(26,28,46,0.08);
+  --el-glass-shadow-deep: rgba(26,28,46,0.14);
+}
+
+/* ─── Tailwind v4 theme mapping ─────────────────────────────────────────── */
+@theme inline {
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', monospace;
+
+  --color-background:            var(--background);
+  --color-foreground:            var(--on-background);
+  --color-card:                  var(--surface-container-lowest);
+  --color-card-foreground:       var(--on-surface);
+  --color-popover:               var(--surface-container-lowest);
+  --color-popover-foreground:    var(--on-surface);
+  --color-primary:               var(--primary);
+  --color-primary-foreground:    var(--on-primary);
+  --color-secondary:             var(--secondary);
+  --color-secondary-foreground:  var(--on-secondary);
+  --color-muted:                 var(--surface-container);
+  --color-muted-foreground:      var(--on-surface-variant);
+  --color-accent:                var(--secondary-container);
+  --color-accent-foreground:     var(--on-secondary-container);
+  --color-destructive:           var(--error);
+  --color-destructive-foreground: var(--on-error);
+  --color-border:                var(--outline-variant);
+  --color-input:                 var(--surface-container-low);
+  --color-ring:                  var(--secondary-container);
+  --color-success:               var(--on-tertiary-container);
+  --color-success-foreground:    #ffffff;
+  --color-warning:               #d97706;
+  --color-warning-foreground:    #ffffff;
+}
+
+/* ─── Base ───────────────────────────────────────────────────────────────── */
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    background-color: #0b0f1a;
+    color: #e2e8f0;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  #root {
+    min-height: 100svh;
+  }
+
+  /* Dark autofill (guard/admin) */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0px 1000px #1a2035 inset;
+    -webkit-text-fill-color: #e2e8f0;
+    caret-color: #e2e8f0;
+  }
+
+  /* Light autofill override (auth + resident) */
+  .light-root input:-webkit-autofill,
+  .light-root input:-webkit-autofill:hover,
+  .light-root input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0px 1000px #f2f4f6 inset;
+    -webkit-text-fill-color: #191c1e;
+    caret-color: #191c1e;
+  }
+}
+
+/* ─── Utilities ──────────────────────────────────────────────────────────── */
+@layer utilities {
+
+  /* Glass Mid-layer: Cards */
+  .glass-card {
+    background: var(--glass-mid);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 8px 32px var(--glass-shadow);
+  }
+
+  /* Glass High-layer: Modals / Popovers */
+  .glass-high {
+    background: var(--glass-high);
+    backdrop-filter: blur(40px);
+    -webkit-backdrop-filter: blur(40px);
+    border: 1px solid var(--glass-border);
+    box-shadow:
+      0 20px 40px var(--glass-shadow),
+      0 4px 12px var(--glass-shadow-deep);
+  }
+
+  /* Subtle ghost surface */
+  .glass-subtle {
+    background: rgba(255,255,255,0.50);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.30);
+    box-shadow: 0 4px 16px var(--glass-shadow);
+  }
+
+  /* Blue CTA button inner-glow */
+  .btn-primary-glow {
+    background-color: #2e5bff;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.25),
+      0 4px 24px rgba(46,91,255,0.35);
+    transition: box-shadow 0.2s ease, transform 0.15s ease;
+  }
+  .btn-primary-glow:hover {
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.25),
+      0 8px 40px rgba(46,91,255,0.45);
+    transform: translateY(-1px);
+  }
+  .btn-primary-glow:active {
+    transform: translateY(0);
+  }
+
+  /* Status chips */
+  .chip-success {
+    background: rgba(0,152,105,0.12);
+    color: #009869;
+  }
+  .chip-warning {
+    background: rgba(217,119,6,0.12);
+    color: #b45309;
+  }
+  .chip-error {
+    background: rgba(186,26,26,0.12);
+    color: #ba1a1a;
+  }
+  .chip-blue {
+    background: rgba(46,91,255,0.12);
+    color: #2e5bff;
+  }
+  .chip-neutral {
+    background: #eceef0;
+    color: #46464c;
+  }
+
+  /* Dot grid background */
+  .bg-dot-pattern {
+    background-image: radial-gradient(circle, rgba(26,28,46,0.07) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+
+  /* Squircle icon container */
+  .squircle {
+    border-radius: 30% 70% 70% 30% / 30% 30% 70% 70%;
+  }
+
+  /* Floating animation */
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  /* Subtle pulse */
+  .animate-pulse-slow {
+    animation: pulse 4s cubic-bezier(0.4,0,0.6,1) infinite;
+  }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50%       { transform: translateY(-8px); }
+}
+
+/* ─── Scrollbar ──────────────────────────────────────────────────────────── */
+::-webkit-scrollbar       { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--outline-variant);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--outline); }
