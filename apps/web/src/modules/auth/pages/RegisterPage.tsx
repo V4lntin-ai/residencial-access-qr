@@ -1,10 +1,13 @@
-import { useState } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ShieldCheck, Eye, EyeOff, ArrowRight, ArrowLeft,
-  Mail, Lock, User, Home as HomeIcon, MapPin, Phone, Check,
+  Mail, Lock, User, Home as HomeIcon, MapPin, Phone, Check, ChevronDown,
 } from 'lucide-react'
+import { authApi } from '@/shared/api/auth'
+import type { NeighborhoodOption } from '@/shared/api/auth'
+import { useAuthContext } from '@/modules/auth/hooks/useAuthContext'
 
 const steps = [
   { id: 1, label: 'Datos personales' },
@@ -24,47 +27,93 @@ interface Form {
   apellido: string
   email: string
   telefono: string
-  fraccionamiento: string
+  neighborhoodId: number | ''
   calle: string
   numero: string
-  codigoActivacion: string
   password: string
   confirmPassword: string
 }
 
 const emptyForm = (): Form => ({
   nombre: '', apellido: '', email: '', telefono: '',
-  fraccionamiento: '', calle: '', numero: '', codigoActivacion: '',
+  neighborhoodId: '', calle: '', numero: '',
   password: '', confirmPassword: '',
 })
 
 export function RegisterPage() {
   const navigate = useNavigate()
+  const { setSession } = useAuthContext()
   const [step, setStep] = useState(1)
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [form, setForm] = useState<Form>(emptyForm())
+  const [neighborhoods, setNeighborhoods] = useState<NeighborhoodOption[]>([])
+
+  const passwordRules = useMemo(() => [
+    { label: 'Al menos 8 caracteres',        met: form.password.length >= 8 },
+    { label: 'Una letra mayúscula',           met: /[A-Z]/.test(form.password) },
+    { label: 'Un número',                     met: /[0-9]/.test(form.password) },
+    { label: 'Un carácter especial (!@#$…)', met: /[!@#$%^&*(),.?":{}|<>_\-]/.test(form.password) },
+  ], [form.password])
+
+  useEffect(() => {
+    authApi.listNeighborhoods().then(setNeighborhoods).catch(() => {})
+  }, [])
 
   function set<K extends keyof Form>(key: K) {
     return (e: React.ChangeEvent<HTMLInputElement>) =>
       setForm((f) => ({ ...f, [key]: e.target.value }))
   }
 
-  const next = () => setStep((s) => Math.min(s + 1, 3))
-  const back = () => setStep((s) => Math.max(s - 1, 1))
+  const next = () => { setError(null); setStep((s) => Math.min(s + 1, 3)) }
+  const back = () => { setError(null); setStep((s) => Math.max(s - 1, 1)) }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    setError(null)
+
     if (step < 3) { next(); return }
+
+    if (form.password !== form.confirmPassword) {
+      setError('Las contraseñas no coinciden')
+      return
+    }
+    if (passwordRules.some((r) => !r.met)) {
+      setError('La contraseña no cumple con todos los requisitos')
+      return
+    }
+    if (!form.neighborhoodId) {
+      setError('Selecciona un fraccionamiento')
+      return
+    }
+
     setIsLoading(true)
-    setTimeout(() => navigate('/login'), 1400)
+    try {
+      const response = await authApi.register({
+        email: form.email,
+        password: form.password,
+        full_name: `${form.nombre} ${form.apellido}`.trim(),
+        phone: form.telefono || undefined,
+        neighborhood_id: form.neighborhoodId as number,
+        street: form.calle,
+        number: form.numero,
+      })
+      setSession(response.access_token, response.user)
+      navigate('/residente', { replace: true })
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail
+        ?? 'Ocurrió un error al registrarte. Intenta de nuevo.'
+      setError(msg)
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
     <div className="light-root min-h-screen flex items-center justify-center p-5 sm:p-8 bg-[#f7f9fb] relative overflow-hidden">
-      {/* Dot grid */}
       <div className="absolute inset-0 bg-dot-pattern opacity-60 pointer-events-none" aria-hidden />
-      {/* Ambient orbs */}
       <div className="absolute -top-48 -right-48 w-[500px] h-[500px] rounded-full bg-[#2e5bff]/6 blur-[120px] pointer-events-none" />
       <div className="absolute -bottom-48 -left-48 w-[420px] h-[420px] rounded-full bg-[#009869]/5 blur-[100px] pointer-events-none" />
 
@@ -228,14 +277,21 @@ export function RegisterPage() {
                           Fraccionamiento
                         </label>
                         <div className="relative">
-                          <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#77767d]" strokeWidth={1.5} />
-                          <input
-                            placeholder="Residencial Las Palmas"
-                            value={form.fraccionamiento}
-                            onChange={set('fraccionamiento')}
+                          <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#77767d] pointer-events-none" strokeWidth={1.5} />
+                          <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#77767d] pointer-events-none" strokeWidth={1.5} />
+                          <select
+                            value={form.neighborhoodId}
+                            onChange={(e) =>
+                              setForm((f) => ({ ...f, neighborhoodId: e.target.value ? Number(e.target.value) : '' }))
+                            }
                             required
-                            className={inputWithIconCls}
-                          />
+                            className={inputWithIconCls + ' pr-10 appearance-none cursor-pointer'}
+                          >
+                            <option value="">Selecciona tu fraccionamiento</option>
+                            {neighborhoods.map((n) => (
+                              <option key={n.id} value={n.id}>{n.name}</option>
+                            ))}
+                          </select>
                         </div>
                       </div>
 
@@ -267,22 +323,6 @@ export function RegisterPage() {
                             />
                           </div>
                         </div>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <label className="text-[13px] font-semibold tracking-[0.04em] text-[#191c1e]">
-                          Código de activación
-                        </label>
-                        <input
-                          placeholder="AQR-2025-XXXX"
-                          value={form.codigoActivacion}
-                          onChange={set('codigoActivacion')}
-                          required
-                          className={inputCls + ' font-mono tracking-widest'}
-                        />
-                        <p className="text-[11px] text-[#77767d] mt-1">
-                          Código proporcionado por tu administrador
-                        </p>
                       </div>
                     </>
                   )}
@@ -339,17 +379,21 @@ export function RegisterPage() {
                           Tu contraseña debe incluir:
                         </p>
                         <ul className="space-y-2">
-                          {[
-                            'Al menos 8 caracteres',
-                            'Una letra mayúscula',
-                            'Un número',
-                            'Un carácter especial (!@#$…)',
-                          ].map((req) => (
-                            <li key={req} className="flex items-center gap-2.5 text-[12px] text-[#77767d]">
-                              <div className="w-4 h-4 rounded-full border border-[#c7c5cd] flex items-center justify-center shrink-0">
-                                <div className="w-1.5 h-1.5 rounded-full bg-[#c7c5cd]" />
+                          {passwordRules.map((rule) => (
+                            <li key={rule.label} className="flex items-center gap-2.5 text-[12px]">
+                              <div className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 ${
+                                rule.met
+                                  ? 'bg-[#009869] border-[#009869]'
+                                  : 'border border-[#c7c5cd]'
+                              }`}>
+                                {rule.met
+                                  ? <Check className="w-2.5 h-2.5 text-white" strokeWidth={3} />
+                                  : <div className="w-1.5 h-1.5 rounded-full bg-[#c7c5cd]" />
+                                }
                               </div>
-                              {req}
+                              <span className={`transition-colors duration-200 ${rule.met ? 'text-[#009869] font-medium' : 'text-[#77767d]'}`}>
+                                {rule.label}
+                              </span>
                             </li>
                           ))}
                         </ul>
@@ -358,6 +402,17 @@ export function RegisterPage() {
                   )}
                 </motion.div>
               </AnimatePresence>
+
+              {/* Error message */}
+              {error && (
+                <motion.p
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="mt-4 text-[13px] text-[#ba1a1a] font-medium text-center"
+                >
+                  {error}
+                </motion.p>
+              )}
 
               {/* Navigation */}
               <div className="flex gap-3 mt-7">

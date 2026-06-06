@@ -10,6 +10,7 @@ interface AuthContextValue {
   isAuthenticated: boolean
   login: (credentials: LoginCredentials) => Promise<void>
   logout: () => Promise<void>
+  setSession: (accessToken: string, user: AuthUser) => void
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)
@@ -54,6 +55,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(data.user)
   }, [])
 
+  const setSession = useCallback((accessToken: string, user: AuthUser) => {
+    setAccessToken(accessToken)
+    setUser(user)
+  }, [])
+
   const logout = useCallback(async () => {
     try {
       await authApi.logout()
@@ -70,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: !!user,
         login,
         logout,
+        setSession,
       }}
     >
       {children}

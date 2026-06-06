@@ -4,7 +4,7 @@ import { useAuthContext } from '@/modules/auth/hooks/useAuthContext'
 import { cn } from '@/shared/lib/utils'
 
 const navItems = [
-  { to: '/guardia',           icon: ScanLine,      label: 'Escáner',  end: true },
+  { to: '/guardia',           icon: ScanLine,      label: 'Guardia',  end: true },
   { to: '/guardia/historial', icon: ClipboardList, label: 'Historial' },
 ]
 
@@ -29,24 +29,24 @@ export function GuardLayout() {
       {/* Dot grid */}
       <div className="fixed inset-0 bg-dot-pattern opacity-50 pointer-events-none z-0" aria-hidden />
       {/* Ambient orb */}
-      <div className="fixed -top-48 -right-48 w-[500px] h-[500px] rounded-full bg-[#2e5bff]/5 blur-[120px] pointer-events-none z-0" />
+      <div className="fixed top-0 right-0 w-[600px] h-[400px] rounded-full bg-[#2e5bff]/5 blur-[140px] pointer-events-none z-0" aria-hidden />
 
       {/* Header */}
-      <header className="glass-high sticky top-0 z-30 h-14 px-5 flex items-center justify-between shrink-0">
+      <header className="sticky top-0 z-30 h-14 px-5 flex items-center justify-between shrink-0 bg-[rgba(255,255,255,0.80)] backdrop-blur-[20px] border-b border-[#c7c5cd]/30">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-[0.625rem] bg-[#1a1c2e] flex items-center justify-center">
             <ShieldCheck className="w-4 h-4 text-white" strokeWidth={1.5} />
           </div>
           <div>
             <span className="text-[14px] font-semibold text-[#010211] tracking-tight">AccessQR</span>
-            <span className="text-[11px] font-semibold text-[#77767d] ml-2">· Guardia</span>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="hidden sm:block text-[12px] font-semibold text-[#77767d]">
-            {user?.full_name}
-          </span>
+          <div className="text-right hidden sm:block">
+            <p className="text-[12px] font-semibold text-[#010211] leading-none">{user?.full_name}</p>
+            <p className="text-[11px] text-[#77767d] mt-0.5">Guardia</p>
+          </div>
           <div className="w-8 h-8 rounded-full bg-[#1a1c2e] flex items-center justify-center">
             <span className="text-[11px] font-semibold text-white">{initials}</span>
           </div>
@@ -66,7 +66,7 @@ export function GuardLayout() {
       </main>
 
       {/* Bottom nav */}
-      <nav className="glass-high sticky bottom-0 z-30 border-t border-[#c7c5cd]/40 flex shrink-0">
+      <nav className="sticky bottom-0 z-30 flex shrink-0 bg-[rgba(255,255,255,0.92)] backdrop-blur-[20px] border-t border-[#c7c5cd]/30">
         {navItems.map(({ to, icon: Icon, label, end }) => (
           <NavLink
             key={to}

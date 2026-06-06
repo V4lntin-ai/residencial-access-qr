@@ -9,6 +9,11 @@ router = APIRouter(prefix="/neighborhoods", tags=["Fraccionamientos"])
 service = NeighborhoodService()
 
 
+@router.get("/public", response_model=list[NeighborhoodResponse])
+async def list_neighborhoods_public(db: AsyncSession = Depends(get_db)):
+    return await service.list_active(db)
+
+
 @router.get("/mine", response_model=NeighborhoodResponse)
 async def my_neighborhood(
     current_user: CurrentUser = Depends(get_current_user),

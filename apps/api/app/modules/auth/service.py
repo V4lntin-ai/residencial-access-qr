@@ -6,8 +6,8 @@ from sqlalchemy import select
 from jose import JWTError
 from fastapi import status
 
-from app.shared.models import User, RefreshToken
-from app.shared.enums import UserStatus
+from app.shared.models import User, RefreshToken, Neighborhood, Residence, Resident
+from app.shared.enums import UserStatus, UserRole
 from app.core.security import (
     verify_password, hash_password, create_access_token,
     create_refresh_token, decode_refresh_token
@@ -142,6 +142,74 @@ class AuthService:
             )
         user.password_hash = hash_password(new_password)
         await db.commit()
+
+    async def register(
+        self,
+        data,
+        db: AsyncSession,
+        ip: str | None = None,
+        user_agent: str | None = None,
+    ) -> tuple[User, str, str]:
+        existing = await db.execute(select(User).where(User.email == data.email))
+        if existing.scalar_one_or_none():
+            raise AppException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Ya existe una cuenta con ese correo electrónico",
+                code="EMAIL_TAKEN",
+            )
+
+        neighborhood = await db.get(Neighborhood, data.neighborhood_id)
+        if not neighborhood or not neighborhood.is_active:
+            raise AppException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Fraccionamiento no encontrado",
+                code="NEIGHBORHOOD_NOT_FOUND",
+            )
+
+        # Buscar residencia existente o crear una nueva
+        res_result = await db.execute(
+            select(Residence).where(
+                Residence.neighborhood_id == data.neighborhood_id,
+                Residence.street == data.street,
+                Residence.number == data.number,
+            )
+        )
+        residence = res_result.scalar_one_or_none()
+        if not residence:
+            residence = Residence(
+                neighborhood_id=data.neighborhood_id,
+                street=data.street,
+                number=data.number,
+            )
+            db.add(residence)
+            await db.flush()
+
+        user = User(
+            email=data.email,
+            password_hash=hash_password(data.password),
+            full_name=data.full_name,
+            phone=data.phone,
+            role=UserRole.RESIDENT,
+            neighborhood_id=data.neighborhood_id,
+        )
+        db.add(user)
+        await db.flush()
+
+        db.add(Resident(user_id=user.id, residence_id=residence.id))
+
+        access_token = create_access_token(user.id, user.role.value, user.neighborhood_id)
+        refresh_raw, refresh_hash = create_refresh_token(user.id)
+        db.add(RefreshToken(
+            user_id=user.id,
+            token_hash=refresh_hash,
+            expires_at=datetime.now(timezone.utc) + timedelta(days=settings.JWT_REFRESH_EXPIRE_DAYS),
+            ip_address=ip,
+            user_agent=user_agent,
+        ))
+
+        await db.commit()
+        await db.refresh(user)
+        return user, access_token, refresh_raw
 
     async def logout(self, refresh_token_raw: str, db: AsyncSession) -> None:
         token_hash = hashlib.sha256(refresh_token_raw.encode()).hexdigest()

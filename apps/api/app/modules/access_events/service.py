@@ -5,7 +5,7 @@ from sqlalchemy import select, func, and_
 from sqlalchemy.orm import selectinload
 from jose import JWTError
 
-from app.shared.models import Invitation, AccessEvent, Guard, Resident, Visitor, User
+from app.shared.models import Invitation, AccessEvent, Guard, Resident, Visitor, User, Residence
 from app.shared.enums import InvitationStatus, AccessResult, AccessEventType
 from app.core.security import decode_qr_token
 from app.core.exceptions import AppException
@@ -35,7 +35,9 @@ class AccessEventService:
                     selectinload(Invitation.visitor),
                     selectinload(Invitation.resident).options(
                         selectinload(Resident.user),
-                        selectinload(Resident.residence),
+                        selectinload(Resident.residence).options(
+                            selectinload(Residence.neighborhood),
+                        ),
                     ),
                 )
             )
@@ -154,7 +156,9 @@ class AccessEventService:
                 selectinload(Invitation.visitor),
                 selectinload(Invitation.resident).options(
                     selectinload(Resident.user),
-                    selectinload(Resident.residence),
+                    selectinload(Resident.residence).options(
+                        selectinload(Residence.neighborhood),
+                    ),
                 ),
             )
         )
@@ -222,6 +226,7 @@ class AccessEventService:
                     address += f", {res.residence.additional_info}"
                 resident_info = ResidentInfo(
                     full_name=res.user.full_name,
+                    neighborhood_name=res.residence.neighborhood.name,
                     address=address,
                 )
 

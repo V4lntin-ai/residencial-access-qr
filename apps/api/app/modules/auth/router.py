@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import get_db, get_current_user, CurrentUser
 from app.core.config import settings
-from app.modules.auth.schemas import LoginRequest, TokenResponse, UserInfo, ChangePasswordRequest
+from app.modules.auth.schemas import LoginRequest, RegisterRequest, TokenResponse, UserInfo, ChangePasswordRequest
 from app.modules.auth.service import AuthService
 
 router = APIRouter(prefix="/auth", tags=["Autenticación"])
@@ -34,6 +34,23 @@ async def login(
     user, access_token, refresh_raw = await service.login(
         email=body.email,
         password=body.password,
+        db=db,
+        ip=request.client.host if request.client else None,
+        user_agent=request.headers.get("user-agent"),
+    )
+    _set_refresh_cookie(response, refresh_raw)
+    return TokenResponse(access_token=access_token, user=UserInfo.model_validate(user))
+
+
+@router.post("/register", response_model=TokenResponse, status_code=201)
+async def register(
+    body: RegisterRequest,
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+):
+    user, access_token, refresh_raw = await service.register(
+        data=body,
         db=db,
         ip=request.client.host if request.client else None,
         user_agent=request.headers.get("user-agent"),

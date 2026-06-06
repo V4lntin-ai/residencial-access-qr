@@ -51,6 +51,7 @@ class InvitationInfo(BaseModel):
 
 class ResidentInfo(BaseModel):
     full_name: str
+    neighborhood_name: str
     address: str
 
 

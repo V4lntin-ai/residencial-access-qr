@@ -26,6 +26,7 @@ class Neighborhood(Base, TimestampMixin):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
     users: Mapped[list["User"]] = relationship(back_populates="neighborhood")
+    residences: Mapped[list["Residence"]] = relationship(back_populates="neighborhood")
 
 
 class User(Base, TimestampMixin, SoftDeleteMixin):
@@ -71,6 +72,7 @@ class Residence(Base, TimestampMixin):
     number: Mapped[str] = mapped_column(String(20), nullable=False)
     additional_info: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
+    neighborhood: Mapped["Neighborhood"] = relationship(back_populates="residences")
     residents: Mapped[list["Resident"]] = relationship(back_populates="residence")
 
 
